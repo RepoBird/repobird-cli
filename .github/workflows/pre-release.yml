@@ -139,7 +139,7 @@ jobs:
           
           %install
           mkdir -p %{buildroot}%{_bindir}
-          cp %{_builddir}/../SOURCES/repobird %{buildroot}%{_bindir}/
+          cp %{_sourcedir}/repobird %{buildroot}%{_bindir}/
           
           %files
           %{_bindir}/repobird
