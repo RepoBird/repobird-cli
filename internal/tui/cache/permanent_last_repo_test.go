@@ -165,24 +165,36 @@ func TestPermanentCache_LastRepository_ConcurrentAccess(t *testing.T) {
 	require.NoError(t, err)
 
 	// Run concurrent writes
-	done := make(chan bool, 10)
+	done := make(chan error, 10)
+	start := make(chan struct{})
 	for i := 0; i < 10; i++ {
 		go func(n int) {
 			repo := fmt.Sprintf("repo-%d", n)
-			_ = cache.SetLastUsedRepository(repo)
-			done <- true
+			<-start
+			done <- cache.SetLastUsedRepository(repo)
 		}(i)
 	}
 
-	// Wait for all goroutines
+	close(start)
 	for i := 0; i < 10; i++ {
-		<-done
+		assert.NoError(t, <-done)
 	}
 
 	// Should have some repository set (any of them is fine)
 	repo, found := cache.GetLastUsedRepository()
 	assert.True(t, found)
-	assert.Contains(t, repo, "repo-")
+	assert.Regexp(t, `^repo-[0-9]$`, repo)
+}
+
+func TestPermanentCache_LastRepository_RenameFailure(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	cache, err := NewPermanentCache("rename-failure")
+	require.NoError(t, err)
+	require.NoError(t, os.Mkdir(filepath.Join(cache.baseDir, "last-repository.json"), 0700))
+	require.Error(t, cache.SetLastUsedRepository("owner/repo"))
+	leftovers, err := filepath.Glob(filepath.Join(cache.baseDir, "last-repository*.tmp"))
+	require.NoError(t, err)
+	assert.Empty(t, leftovers)
 }
 
 func TestPermanentCache_LastRepository_AnonymousUser(t *testing.T) {

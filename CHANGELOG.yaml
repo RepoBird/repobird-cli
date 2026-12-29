@@ -12,6 +12,7 @@ versions:
         security:
             - Update the MCP SDK and Go image library to address security advisories.
         fixed:
+            - Keep the last selected repository readable when multiple sessions save it at once.
             - Reject malformed model selections in Markdown and YAML task files. Arbitrary OpenCode model selection is restricted to development.
     0.11.0:
         date: 2026-10-09

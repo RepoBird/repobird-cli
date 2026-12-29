@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Keep the last selected repository readable when multiple sessions save it at once.
 - Reject malformed model selections in Markdown and YAML task files. Arbitrary OpenCode model selection is restricted to development.
 
 ## [0.11.0] - 2026-10-09

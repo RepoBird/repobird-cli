@@ -296,7 +296,6 @@ func (p *PermanentCache) GetLastUsedRepository() (string, bool) {
 // SetLastUsedRepository stores the last repository used for trigger runs
 func (p *PermanentCache) SetLastUsedRepository(repository string) error {
 	// Prepare data without lock
-	tempPath := filepath.Join(p.baseDir, "last-repository.tmp")
 	finalPath := filepath.Join(p.baseDir, "last-repository.json")
 
 	lastRepo := struct {
@@ -312,13 +311,21 @@ func (p *PermanentCache) SetLastUsedRepository(repository string) error {
 		return fmt.Errorf("failed to marshal last repository: %w", err)
 	}
 
-	// Write to temp file
-	if err := os.WriteFile(tempPath, data, 0600); err != nil {
+	// Each writer owns its file until it publishes the complete record.
+	tmp, err := os.CreateTemp(p.baseDir, "last-repository-*.tmp")
+	if err != nil {
 		return err
 	}
-
-	// Atomic rename
-	return os.Rename(tempPath, finalPath)
+	defer os.Remove(tmp.Name())
+	_, writeErr := tmp.Write(data)
+	closeErr := tmp.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(tmp.Name(), finalPath)
 }
 
 // SetRepositoryList caches repository list
