@@ -3,7 +3,7 @@
 <img width="1254" height="726" alt="cli-logo-loading" src="https://github.com/user-attachments/assets/12e06a97-161f-4286-a241-6060fd8d9f2c" />
 
 
-[![Go Version](https://img.shields.io/badge/Go-1.20+-00ADD8?style=flat&logo=go)](https://go.dev)
+[![Go Version](https://img.shields.io/badge/Go-1.25+-00ADD8?style=flat&logo=go)](https://go.dev)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 [![CI Status](https://img.shields.io/github/actions/workflow/status/repobird/repobird-cli/ci.yml?branch=main)](https://github.com/repobird/repobird-cli/actions)
 [![Release](https://img.shields.io/github/v/release/repobird/repobird-cli)](https://github.com/repobird/repobird-cli/releases)
@@ -88,7 +88,7 @@ Download `repobird-cli_windows_amd64.zip` from the [latest release](https://gith
 ### Build from Source
 
 ```bash
-# Requires Go 1.20+
+# Requires Go 1.25+
 git clone https://github.com/RepoBird/repobird-cli.git
 cd repobird-cli
 make build

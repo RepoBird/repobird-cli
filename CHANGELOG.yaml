@@ -7,6 +7,10 @@ versions:
             - CLI and MCP report task and account review holds without retrying.
             - Use RepoBird API tools over stdio with MCP.
             - Use quiet run output in shell scripts.
+        changed:
+            - Building from source requires Go 1.25 or later. Prebuilt binaries require no Go installation.
+        security:
+            - Update the MCP SDK and Go image library to address security advisories.
         fixed:
             - Reject malformed model selections in Markdown and YAML task files. Arbitrary OpenCode model selection is restricted to development.
     0.11.0:

@@ -167,21 +167,21 @@ func TestTBDMCPRejectsInvalidArgumentsWithoutHTTP(t *testing.T) {
 		protocol bool
 	}{
 		{"unknown_tool", map[string]any{}, true},
-		{"create_run", map[string]any{"prompt": "task"}, true},
-		{"create_run", map[string]any{"prompt": 42, "repository": "owner/repo"}, true},
-		{"create_run", map[string]any{"prompt": "task", "repository": "owner/repo", "typo": true}, true},
+		{"create_run", map[string]any{"prompt": "task"}, false},
+		{"create_run", map[string]any{"prompt": 42, "repository": "owner/repo"}, false},
+		{"create_run", map[string]any{"prompt": "task", "repository": "owner/repo", "typo": true}, false},
 		{"create_run", map[string]any{"prompt": " ", "repository": "owner/repo"}, false},
 		{"create_run", map[string]any{"prompt": "task", "repository": " "}, false},
 		{"create_run", map[string]any{"prompt": "task", "repository": "owner/repo", "runType": "bad"}, false},
 		{"create_run", map[string]any{"prompt": "task", "repository": "owner/repo", "outputMode": "bad"}, false},
 		{"create_run", map[string]any{"prompt": "task", "repository": "owner/repo", "outputBranchPolicy": "bad"}, false},
-		{"get_status", map[string]any{}, true},
-		{"get_status", map[string]any{"run_id": 123}, true},
+		{"get_status", map[string]any{}, false},
+		{"get_status", map[string]any{"run_id": 123}, false},
 		{"get_status", map[string]any{"run_id": " "}, false},
-		{"get_logs", map[string]any{"run_id": "123", "after_seq": 1.5}, true},
+		{"get_logs", map[string]any{"run_id": "123", "after_seq": 1.5}, false},
 		{"get_logs", map[string]any{"run_id": "123", "after_seq": -1}, false},
 		{"get_logs", map[string]any{"run_id": ""}, false},
-		{"list_repos", map[string]any{"unexpected": true}, true},
+		{"list_repos", map[string]any{"unexpected": true}, false},
 	}
 	for _, tc := range tests {
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: tc.name, Arguments: tc.args})

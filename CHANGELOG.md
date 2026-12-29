@@ -14,6 +14,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Use RepoBird API tools over stdio with MCP.
 - Use quiet run output in shell scripts.
 
+### Changed
+
+- Building from source requires Go 1.25 or later. Prebuilt binaries require no Go installation.
+
+### Security
+
+- Update the MCP SDK and Go image library to address security advisories.
+
 ### Fixed
 
 - Reject malformed model selections in Markdown and YAML task files. Arbitrary OpenCode model selection is restricted to development.

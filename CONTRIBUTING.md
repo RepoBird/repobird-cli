@@ -157,7 +157,7 @@ Brief description of changes
 ## Development Guide
 
 ### Prerequisites
-- Go 1.20 or higher
+- Go 1.25 or higher
 - Git
 - Make
 - golangci-lint (for linting)

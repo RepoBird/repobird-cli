@@ -54,8 +54,8 @@ admin review. Do not retry or set `acknowledgePromptRisk` to clear a hold.
 You can still use `get_status`, `list_repos` and `get_logs` in the same session.
 
 The server advertises JSON input/output schemas. Successful responses include
-both `structuredContent` and a JSON text block for older clients. Invalid shapes
-produce protocol errors, while API or semantic validation failures produce tool
+both `structuredContent` and a JSON text block for older clients. Unknown tools
+produce protocol errors. Invalid arguments and API failures produce tool
 results with `isError: true`. Tool cancellation propagates to HTTP requests.
 The official MCP Go SDK handles initialization, version negotiation, notifications,
 and stdio framing. Stdout contains protocol messages only; API debug logging is

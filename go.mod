@@ -1,6 +1,6 @@
 module github.com/repobird/repobird-cli
 
-go 1.24.5
+go 1.25.0
 
 require (
 	github.com/charmbracelet/bubbles v0.21.0 // Pre-built UI components for Bubble Tea (text inputs, spinners, progress bars)
@@ -58,11 +58,11 @@ require (
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect; indirect - Terminfo database parser for terminal capabilities
 	golang.design/x/clipboard v0.7.1 // indirect - Cross-platform clipboard implementation with image support
 	golang.org/x/exp/shiny v0.0.0-20250808145144-a408d31f581a // indirect; indirect - Experimental UI libraries (clipboard dependency)
-	golang.org/x/image v0.30.0 // indirect; indirect - Image manipulation (clipboard image support)
+	golang.org/x/image v0.41.0 // indirect; indirect - Image manipulation (clipboard image support)
 	golang.org/x/mobile v0.0.0-20250808145247-395d808d53cd // indirect; indirect - Mobile platform support (clipboard dependency)
-	golang.org/x/sync v0.16.0 // indirect; indirect - Synchronization primitives and concurrent patterns
-	golang.org/x/sys v0.35.0 // indirect; indirect - Low-level OS interface for system calls
-	golang.org/x/text v0.28.0 // indirect; indirect - Text processing, encoding, and Unicode support
+	golang.org/x/sync v0.20.0 // indirect; indirect - Synchronization primitives and concurrent patterns
+	golang.org/x/sys v0.41.0 // indirect; indirect - Low-level OS interface for system calls
+	golang.org/x/text v0.37.0 // indirect; indirect - Text processing, encoding, and Unicode support
 	gopkg.in/yaml.v3 v3.0.1 // indirect - YAML parsing and serialization (config and test files)
 )
 
@@ -71,16 +71,17 @@ require (
 	github.com/adrg/xdg v0.5.3
 	github.com/alecthomas/chroma/v2 v2.20.0
 	github.com/jellydator/ttlcache/v3 v3.4.0
-	github.com/modelcontextprotocol/go-sdk v1.3.1
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
 
 require (
 	github.com/BurntSushi/toml v0.3.1 // indirect
 	github.com/dlclark/regexp2 v1.11.5 // indirect
-	github.com/google/jsonschema-go v0.4.2 // indirect
+	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
-	github.com/segmentio/encoding v0.5.3 // indirect
+	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
-	golang.org/x/oauth2 v0.30.0 // indirect
+	golang.org/x/oauth2 v0.35.0 // indirect
+	golang.org/x/time v0.15.0 // indirect
 	gopkg.in/yaml.v2 v2.3.0 // indirect
 )
