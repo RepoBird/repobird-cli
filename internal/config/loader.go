@@ -69,6 +69,9 @@ func (c *ConfigLoader) LoadConfig(filePath string) (*models.RunRequest, error) {
 // ValidateConfig validates a run configuration
 func (c *ConfigLoader) ValidateConfig(config *models.RunRequest) error {
 	var errors []string
+	if err := ValidateModelSelection(config.OpenCodeModel, config.OpenCodeProvider); err != nil {
+		errors = append(errors, err.Error())
+	}
 
 	// Check required fields
 	if config.Prompt == "" {

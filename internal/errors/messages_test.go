@@ -5,8 +5,34 @@ package errors
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 )
+
+func TestReviewRequiredClassification(t *testing.T) {
+	for code, scope := range map[string]string{
+		"PROMPT_REVIEW_REQUIRED":  "task",
+		"ACCOUNT_REVIEW_REQUIRED": "account",
+	} {
+		body := []byte(`{"error":{"code":"` + code + `","message":"private prompt","details":{"author":"private identity"}}}`)
+		err := fmt.Errorf("create: %w", ParseAPIError(403, body))
+		var review *ReviewRequiredError
+		if !errors.As(err, &review) || review.Code != code || IsAuthError(err) || IsQuotaExceeded(err) || IsRetryable(err) || IsTemporary(err) {
+			t.Fatalf("incorrect classification for %s: %v", code, err)
+		}
+		msg := FormatUserError(err)
+		if !strings.Contains(msg, code) || !strings.Contains(msg, scope) || !strings.Contains(msg, "admin") || strings.Contains(msg, "private") {
+			t.Fatalf("unexpected review message: %s", msg)
+		}
+		if errors.As(ParseAPIError(401, body), &review) {
+			t.Fatal("review classification must require HTTP 403")
+		}
+	}
+	if !IsAuthError(ParseAPIError(403, []byte(`{"error":"FORBIDDEN"}`))) {
+		t.Fatal("ordinary forbidden response lost auth classification")
+	}
+}
 
 func TestParseAPIError(t *testing.T) {
 	// Ensure clean environment for consistent test results

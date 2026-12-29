@@ -259,6 +259,13 @@ repobird tui                    # Launch terminal UI
 
 ### Machine-Readable Output
 
+Capture only the created run ID with `--quiet` (or `-q`); errors go to stderr:
+
+```bash
+RUN_ID=$(repobird run task.json -q)
+repobird status "$RUN_ID"
+```
+
 Use `--json` for scripting. The flag is available globally and on run-related commands, so both `repobird --json run ...` and `repobird run ... --json` emit parseable JSON without human progress text.
 
 ```bash
@@ -381,6 +388,7 @@ For the live product documentation, start at [repobird.ai/docs](https://repobird
 - [Common Use Cases](docs/use-cases/README.md) - CI, agent hooks, docs updates, lint/format fixes, tests, and framework-specific automation
 - [CI Automation](docs/use-cases/CI.md) - GitHub Actions and GitLab CI examples for RepoBird runs
 - [Agent Hooks](docs/use-cases/AGENT-HOOKS.md) - Claude Code, Codex, pre-commit, and scheduled maintenance hook patterns
+- [MCP Server](docs/MCP.md) - Typed agent tools via `repobird mcp` and `docs --agents`
 - [Language and Framework Recipes](docs/use-cases/LANGUAGE-FRAMEWORK-RECIPES.md) - Starter prompts for common stacks and maintenance tasks
 - [Branch Workflow](https://repobird.ai/docs/branch-workflow) - How RepoBird creates branches and pull requests
 - [Troubleshooting Guide](docs/TROUBLESHOOTING.md) - CLI troubleshooting

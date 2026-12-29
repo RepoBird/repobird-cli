@@ -415,6 +415,17 @@ func IsBulkConfig(path string) (bool, error) {
 	if strings.ToLower(filepath.Ext(path)) == ".md" || strings.ToLower(filepath.Ext(path)) == ".markdown" {
 		lines := strings.Split(string(content), "\n")
 		if len(lines) > 0 && lines[0] == "---" {
+			for i := 1; i < len(lines); i++ {
+				if strings.TrimSpace(lines[i]) == "---" {
+					var fields map[string]interface{}
+					if err := yaml.Unmarshal([]byte(strings.Join(lines[1:i], "\n")), &fields); err == nil {
+						_, single := fields["prompt"]
+						_, bulk := fields["runs"]
+						return bulk || !single, nil
+					}
+					break
+				}
+			}
 			return true, nil
 		}
 	}

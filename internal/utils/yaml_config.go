@@ -135,11 +135,26 @@ func parseYAMLWithUnknownFieldsAndPrompts(data []byte) (*models.RunConfig, *prom
 	if providerMode, ok := genericMap["providerMode"].(string); ok {
 		config.ProviderMode = providerMode
 	}
+	// Reject malformed preferences before alias resolution can discard them.
+	for _, field := range []string{"model", "provider", "opencodeModel", "opencodeProvider"} {
+		if value, present := genericMap[field]; present {
+			if _, ok := value.(string); !ok {
+				return nil, nil, fmt.Errorf("%s must be a string", field)
+			}
+		}
+	}
 	if opencodeModel, ok := genericMap["opencodeModel"].(string); ok {
 		config.OpenCodeModel = opencodeModel
 	}
 	if opencodeProvider, ok := genericMap["opencodeProvider"].(string); ok {
 		config.OpenCodeProvider = opencodeProvider
+	}
+	modelAlias, _ := genericMap["model"].(string)
+	providerAlias, _ := genericMap["provider"].(string)
+	var selectionErr error
+	config.OpenCodeModel, config.OpenCodeProvider, selectionErr = models.ResolveModelSelection(config.OpenCodeModel, config.OpenCodeProvider, modelAlias, providerAlias)
+	if selectionErr != nil {
+		return nil, nil, selectionErr
 	}
 	if reasoningEffort, ok := genericMap["reasoningEffort"].(string); ok {
 		config.ReasoningEffort = reasoningEffort
@@ -250,6 +265,8 @@ func findUnsupportedYAMLFieldsWithSuggestions(data map[string]interface{}) ([]st
 		"providerCredentialId":  true,
 		"providerMode":          true,
 		"opencodeModel":         true,
+		"model":                 true,
+		"provider":              true,
 		"opencodeProvider":      true,
 		"reasoningEffort":       true,
 		"gitlabCredential":      true,
@@ -262,7 +279,7 @@ func findUnsupportedYAMLFieldsWithSuggestions(data map[string]interface{}) ([]st
 	supportedFieldsList := []string{
 		"prompt", "repository", "source", "target", "baseBranch",
 		"outputMode", "outputBranch", "prTargetBranch", "outputBranchPolicy",
-		"runType", "title", "context", "files", "providerCredentialId", "providerMode", "opencodeModel", "opencodeProvider", "reasoningEffort",
+		"runType", "title", "context", "files", "providerCredentialId", "providerMode", "opencodeModel", "opencodeProvider", "model", "provider", "reasoningEffort",
 		"gitlabCredential", "branchOnly", "acknowledgePromptRisk", "pullRequest", "metadata",
 	}
 
@@ -543,6 +560,8 @@ func findUnsupportedJSONFieldsForStdinWithSuggestions(data map[string]interface{
 		"providerCredentialId":  true,
 		"providerMode":          true,
 		"opencodeModel":         true,
+		"model":                 true,
+		"provider":              true,
 		"opencodeProvider":      true,
 		"reasoningEffort":       true,
 		"gitlabCredential":      true,
@@ -551,7 +570,7 @@ func findUnsupportedJSONFieldsForStdinWithSuggestions(data map[string]interface{
 
 	supportedFieldsList := []string{
 		"prompt", "repository", "source", "target", "runType",
-		"title", "context", "files", "providerCredentialId", "providerMode", "opencodeModel", "opencodeProvider", "reasoningEffort",
+		"title", "context", "files", "providerCredentialId", "providerMode", "opencodeModel", "opencodeProvider", "model", "provider", "reasoningEffort",
 		"gitlabCredential", "acknowledgePromptRisk",
 	}
 

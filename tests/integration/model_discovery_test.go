@@ -100,7 +100,9 @@ func TestBuiltBinaryModelsAndRunSubmissionContracts(t *testing.T) {
 		result := RunCommandWithEnv(t, baseEnv("TEST_KEY"), preset, "Preset submission", "--repo", "test/repo", "--acknowledge-prompt-risk", "--force")
 		AssertSuccess(t, result)
 	}
-	explicit := RunCommandWithEnv(t, baseEnv("TEST_KEY"), "run", "--repo", "test/repo", "--prompt", "Explicit submission", "--opencode-model", "future-provider/future-model-v9", "--opencode-provider", "future-provider", "--acknowledge-prompt-risk", "--force")
+	explicitEnv := baseEnv("TEST_KEY")
+	explicitEnv["REPOBIRD_ENV"] = "development"
+	explicit := RunCommandWithEnv(t, explicitEnv, "run", "--repo", "test/repo", "--prompt", "Explicit submission", "--opencode-model", "future-provider/future-model-v9", "--opencode-provider", "future-provider", "--acknowledge-prompt-risk", "--force")
 	AssertSuccess(t, explicit)
 
 	createBodiesMu.Lock()

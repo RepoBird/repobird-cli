@@ -455,6 +455,8 @@ func findUnsupportedJSONFieldsWithSuggestions(data map[string]interface{}) ([]st
 		"providerCredentialId":  true,
 		"providerMode":          true,
 		"opencodeModel":         true,
+		"model":                 true,
+		"provider":              true,
 		"opencodeProvider":      true,
 		"reasoningEffort":       true,
 		"gitlabCredential":      true,
@@ -466,7 +468,7 @@ func findUnsupportedJSONFieldsWithSuggestions(data map[string]interface{}) ([]st
 	supportedFieldsList := []string{
 		"prompt", "repository", "source", "target", "baseBranch",
 		"outputMode", "outputBranch", "prTargetBranch", "outputBranchPolicy",
-		"runType", "title", "context", "files", "providerCredentialId", "providerMode", "opencodeModel", "opencodeProvider", "reasoningEffort",
+		"runType", "title", "context", "files", "providerCredentialId", "providerMode", "opencodeModel", "opencodeProvider", "model", "provider", "reasoningEffort",
 		"gitlabCredential", "branchOnly", "acknowledgePromptRisk", "idempotencyKey",
 	}
 

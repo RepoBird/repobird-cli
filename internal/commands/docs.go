@@ -5,6 +5,7 @@ package commands
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,7 +23,53 @@ var docsCmd = &cobra.Command{
 
 Base URL: %s
 Get API Key: %s`, config.GetURLs().BaseURL, config.GetAPIKeysURL()),
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, _ []string) error {
+		agents, err := cmd.Flags().GetBool("agents")
+		if err != nil {
+			return err
+		}
+		if !agents {
+			return cmd.Help()
+		}
+		_, err = io.WriteString(cmd.OutOrStdout(), agentUsageDocs)
+		return err
+	},
 }
+
+const agentUsageDocs = `# RepoBird tools for agents
+
+Authenticate with REPOBIRD_API_KEY or existing RepoBird configuration.
+REPOBIRD_API_URL overrides the configured API URL. Never print credentials.
+
+Start MCP: repobird mcp (stdio; stdout is reserved for JSON-RPC).
+Tools return structured JSON and a JSON text block for older clients:
+- create_run: required prompt and repository (owner/repo); optional runType
+  (default run), title, context, files, baseBranch, outputMode (pull_request or
+  branch), outputBranch, prTargetBranch, outputBranchPolicy (create or reuse),
+  opencodeModel, opencodeProvider, reasoningEffort, idempotencyKey.
+  Uses OpenCode, consumes credits, may modify the repository; returns immediately.
+  Omit model/provider/effort to use server policy. Reuse idempotencyKey when retrying
+  the same submission. source/target and branchOnly are compatibility aliases.
+  Stored provider/GitLab credential references and acknowledgePromptRisk are supported.
+  Stop on PROMPT_REVIEW_REQUIRED (task) or ACCOUNT_REVIEW_REQUIRED (account).
+  Wait for admin review. Do not retry, acknowledge or force the submission.
+- get_status: required run_id; returns current status and run details.
+- list_repos: no arguments; returns repositories available to the API key.
+- get_logs: required run_id; optional non-negative after_seq (default 0);
+  returns a snapshot of agent messages, preserving sequence and extension fields.
+
+Example create_run arguments: {"prompt":"Add tests","repository":"owner/repo"}
+Use the returned id as run_id for status/logs. Poll get_status as needed;
+DONE and FAILED are terminal. API failures return isError=true.
+
+Shell fallback (use --json to avoid parsing human output):
+  printf '%s' '{"prompt":"Add tests","repository":"owner/repo"}' | repobird run --json
+  repobird status RUN_ID --json
+  repobird repo list --json
+  repobird logs RUN_ID --json
+  repobird models --json
+`
 
 var manCmd = &cobra.Command{
 	Use:   "man [output-dir]",
@@ -144,6 +191,7 @@ Get API Key: %s`, config.GetAPIKeysURL()),
 
 //nolint:gochecknoinits // Required for CLI command registration
 func init() {
+	docsCmd.Flags().Bool("agents", false, "print a compact agent tool-usage cheatsheet")
 	docsCmd.AddCommand(manCmd)
 	docsCmd.AddCommand(markdownCmd)
 	docsCmd.AddCommand(yamlCmd)

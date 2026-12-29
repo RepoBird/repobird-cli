@@ -7,6 +7,12 @@ RepoBird is currently in a large `repobird-next` migration from Claude-oriented 
 
 Product behavior should reflect credits-based runs. Do not model usage, quotas, pricing, or run availability around Basic/Pro run-count amounts unless the current product/API contract explicitly requires it for compatibility.
 
+Model discovery and admission are server-authoritative. `repobird models` fetches
+the public API catalog. Arbitrary selection via `--model`/`--provider`, legacy
+`--opencode-*` flags, or task-file aliases requires `REPOBIRD_ENV=dev` or
+`development`. Forward values unchanged as `opencodeModel`/`opencodeProvider`;
+Basic and Pro runs omit client-owned model defaults.
+
 ## Source Of Truth
 - Keep this file and `CLAUDE.md` aligned when project-critical agent guidance changes.
 - Core project docs live in `docs/`.

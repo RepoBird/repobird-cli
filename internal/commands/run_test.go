@@ -253,6 +253,9 @@ func TestRunCommand_ValidationWithFlags(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.expectInJSON["OpenCodeModel"] != "" {
+				t.Setenv(config.EnvEnvironment, "development")
+			}
 			ensureRunTestConfig()
 			// Setup config with API key
 			originalAPIKey := cfg.APIKey
@@ -381,6 +384,7 @@ func TestRunCommand_ReasoningEffortPreparation(t *testing.T) {
 }
 
 func TestRunCommand_FileReasoningEffortTakesPrecedenceOverFlag(t *testing.T) {
+	t.Setenv(config.EnvEnvironment, "development")
 	ensureRunTestConfig()
 	originalAPIKey := cfg.APIKey
 	cfg.APIKey = "test-key"

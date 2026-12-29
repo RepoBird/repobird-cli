@@ -31,8 +31,12 @@ func BuildBinary(t *testing.T) string {
 	t.Helper()
 
 	buildOnce.Do(func() {
-		// Build to a fixed location that persists across test runs
-		tmpDir := os.TempDir()
+		// Isolate the executable from concurrent suites in other worktrees.
+		tmpDir, err := os.MkdirTemp("", "repobird-cli-tbd-integration-")
+		if err != nil {
+			buildErr = fmt.Errorf("failed to create binary directory: %w", err)
+			return
+		}
 		binaryPath = filepath.Join(tmpDir, "repobird-test")
 		if os.Getenv("GOOS") == "windows" {
 			binaryPath += ".exe"

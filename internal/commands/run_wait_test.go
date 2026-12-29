@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,6 +16,45 @@ import (
 
 	"github.com/repobird/repobird-cli/internal/models"
 )
+
+func TestReviewRequiredRunCreation(t *testing.T) {
+	for _, code := range []string{"PROMPT_REVIEW_REQUIRED", "ACCOUNT_REVIEW_REQUIRED"} {
+		t.Run(code, func(t *testing.T) {
+			t.Setenv("XDG_CACHE_HOME", t.TempDir())
+			t.Setenv("REPOBIRD_API_URL", "")
+			t.Setenv("REPOBIRD_ENV", "prod")
+			t.Setenv("REPOBIRD_DEBUG_LOG", "1")
+			var calls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				if r.Method != http.MethodPost || r.URL.Path != "/api/v1/runs" {
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				}
+				w.WriteHeader(http.StatusForbidden)
+				_, _ = w.Write([]byte(`{"error":{"code":"` + code + `","message":"private identity"}}`))
+			}))
+			defer server.Close()
+			restore := configureRunWaitTest(t, server.URL)
+			defer restore()
+			task := waitTestConfig()
+			task.AcknowledgePromptRisk = true
+			var err error
+			output := captureRunStdout(t, func() { err = processSingleRun(task, "") })
+			require.EqualValues(t, 1, calls.Load())
+			require.ErrorContains(t, err, code)
+			require.NotContains(t, err.Error(), "private")
+			require.Equal(t, ExitCodeGeneric, exitCodeForError(err))
+			var result map[string]any
+			require.NoError(t, json.Unmarshal([]byte(output), &result))
+			require.Equal(t, "run.create", result["operation"])
+			require.Equal(t, false, result["success"])
+			require.Equal(t, false, result["retryable"])
+			require.Equal(t, code, result["error"].(map[string]any)["code"])
+			require.NotContains(t, output, task.Prompt)
+			require.NotContains(t, output, "private")
+		})
+	}
+}
 
 func TestProcessSingleRunWaitJSONSuccessPrintsFinalResult(t *testing.T) {
 	server := newRunWaitTestServer(t, []map[string]any{

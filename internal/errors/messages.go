@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/repobird/repobird-cli/internal/config"
@@ -38,7 +39,35 @@ type APIErrorResponse struct {
 	Details map[string]interface{} `json:"details"`
 }
 
+// ReviewRequiredError contains only public fields. Server messages and details
+// may include the original prompt or identify another account.
+type ReviewRequiredError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *ReviewRequiredError) Error() string {
+	return e.Code + ": " + e.Message
+}
+
 func ParseAPIError(statusCode int, body []byte) error {
+	if statusCode == http.StatusForbidden {
+		var response struct {
+			Error struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		if json.Unmarshal(body, &response) == nil {
+			code := response.Error.Code
+			switch code {
+			case "PROMPT_REVIEW_REQUIRED":
+				return &ReviewRequiredError{Code: code, Message: "This task requires admin review. Do not resubmit it until review is complete."}
+			case "ACCOUNT_REVIEW_REQUIRED":
+				return &ReviewRequiredError{Code: code, Message: "Run creation requires account review by an admin. Wait for review to finish. Login and read access remain available."}
+			}
+		}
+	}
+
 	// Try to parse JSON error response
 	var apiErr APIErrorResponse
 	if err := json.Unmarshal(body, &apiErr); err == nil {
@@ -149,6 +178,10 @@ func createErrorFromAPIResponse(statusCode int, apiErr APIErrorResponse) error {
 	message := apiErr.Message
 	if message == "" {
 		message = apiErr.Error
+	}
+	// Model discovery/admission errors retain their public code in CLI output.
+	if strings.HasPrefix(errorCode, "MODEL_") && apiErr.Message != "" {
+		message = errorCode + ": " + message
 	}
 
 	return createErrorFromStatusCode(statusCode, message)
@@ -262,6 +295,11 @@ func getHTTPStatusText(code int) string {
 func FormatUserError(err error) string {
 	if err == nil {
 		return ""
+	}
+
+	var review *ReviewRequiredError
+	if errors.As(err, &review) {
+		return review.Error()
 	}
 
 	// Check for quota error

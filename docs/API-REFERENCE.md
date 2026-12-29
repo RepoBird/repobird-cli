@@ -62,8 +62,11 @@ the final run policy. The CLI exposes the field as `--reasoning-effort` and in
 JSON/YAML task files.
 
 `opencodeModel` and `opencodeProvider` are optional public selection fields. The
-CLI forwards them exactly as supplied, without a client-owned model catalog,
-alias translation, default substitution, or fallback. The service remains
+CLI forwards their values exactly as supplied, without a client-owned model
+catalog, default substitution, or fallback. CLI arbitrary selection requires
+`REPOBIRD_ENV=dev` or `development` and a development server; this client gate
+does not define server eligibility. `--model`/`--provider` and the task-file
+`model`/`provider` aliases map to these wire fields. The service remains
 authoritative for model admission. Use `repobird models --json` to discover
 public canonical IDs and providers.
 

@@ -4,9 +4,19 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strings"
 )
+
+// ValidateModelSelection gates the arbitrary-model experiment independently of
+// server admission. Empty preferences retain the service's Basic/Pro defaults.
+func ValidateModelSelection(model, provider string) error {
+	if (model != "" || provider != "") && !IsDevelopmentEnvironment() {
+		return fmt.Errorf("arbitrary OpenCode model selection is development-only; set REPOBIRD_ENV=development and use a development server")
+	}
+	return nil
+}
 
 func IsDevelopmentEnvironment() bool {
 	env := strings.ToLower(os.Getenv(EnvEnvironment))

@@ -29,12 +29,32 @@ type MarkdownConfig struct {
 	ProviderMode          string                          `yaml:"providerMode" json:"providerMode"`
 	OpenCodeModel         string                          `yaml:"opencodeModel,omitempty" json:"opencodeModel,omitempty"`
 	OpenCodeProvider      string                          `yaml:"opencodeProvider,omitempty" json:"opencodeProvider,omitempty"`
+	Model                 string                          `yaml:"model,omitempty" json:"model,omitempty"`
+	Provider              string                          `yaml:"provider,omitempty" json:"provider,omitempty"`
 	ReasoningEffort       string                          `yaml:"reasoningEffort,omitempty" json:"reasoningEffort,omitempty"`
 	GitLabCredential      *models.GitLabCredentialRequest `yaml:"gitlabCredential,omitempty" json:"gitlabCredential,omitempty"`
 	BranchOnly            bool                            `yaml:"branchOnly" json:"branchOnly"`
 	AcknowledgePromptRisk bool                            `yaml:"acknowledgePromptRisk" json:"acknowledgePromptRisk"`
 	PullRequest           *PullRequestConfig              `yaml:"pullRequest,omitempty" json:"pullRequest,omitempty"`
 	Metadata              map[string]interface{}          `yaml:"metadata,omitempty" json:"metadata,omitempty"`
+}
+
+// UnmarshalYAML validates selection types before YAML can coerce scalar values
+// into strings or discard null preferences during alias resolution.
+func (c *MarkdownConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
+	var fields map[string]interface{}
+	if err := unmarshal(&fields); err != nil {
+		return err
+	}
+	for _, field := range []string{"model", "provider", "opencodeModel", "opencodeProvider"} {
+		if value, present := fields[field]; present {
+			if _, ok := value.(string); !ok {
+				return fmt.Errorf("%s must be a string", field)
+			}
+		}
+	}
+	type markdownConfig6JyPlain MarkdownConfig
+	return unmarshal((*markdownConfig6JyPlain)(c))
 }
 
 // PullRequestConfig represents pull request configuration
@@ -60,6 +80,11 @@ func ParseMarkdownConfigFromReader(r io.Reader) (*models.RunConfig, string, erro
 	rest, err := frontmatter.Parse(r, &config)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to parse frontmatter: %w", err)
+	}
+
+	config.OpenCodeModel, config.OpenCodeProvider, err = models.ResolveModelSelection(config.OpenCodeModel, config.OpenCodeProvider, config.Model, config.Provider)
+	if err != nil {
+		return nil, "", err
 	}
 
 	// Validate required fields

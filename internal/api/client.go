@@ -72,6 +72,10 @@ func (c *Client) doRequest(method, path string, body interface{}) (*http.Respons
 }
 
 func (c *Client) doRequestWithHeaders(method, path string, body interface{}, headers http.Header) (*http.Response, error) {
+	return c.doRequestWithContext(context.Background(), method, path, body, headers)
+}
+
+func (c *Client) doRequestWithContext(ctx context.Context, method, path string, body interface{}, headers http.Header) (*http.Response, error) {
 	var bodyReader io.Reader
 	if body != nil {
 		bodyBytes, err := json.Marshal(body)
@@ -81,7 +85,7 @@ func (c *Client) doRequestWithHeaders(method, path string, body interface{}, hea
 		bodyReader = bytes.NewReader(bodyBytes)
 	}
 
-	req, err := http.NewRequestWithContext(context.Background(), method, c.baseURL+path, bodyReader)
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, bodyReader)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
@@ -207,7 +211,12 @@ func (c *Client) CreateRun(request *models.RunRequest) (*models.RunResponse, err
 }
 
 func (c *Client) CreateRunAPI(request *models.APIRunRequest) (*models.RunResponse, error) {
-	resp, err := c.doRequest("POST", EndpointRuns, request)
+	return c.CreateRunAPIWithContext(context.Background(), request)
+}
+
+// CreateRunAPIWithContext submits a run without automatically retrying creation.
+func (c *Client) CreateRunAPIWithContext(ctx context.Context, request *models.APIRunRequest) (*models.RunResponse, error) {
+	resp, err := c.doRequestWithContext(ctx, "POST", EndpointRuns, request, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -296,10 +305,15 @@ func firstNonEmpty(values ...string) string {
 }
 
 func (c *Client) GetRun(id string) (*models.RunResponse, error) {
+	return c.GetRunWithContext(context.Background(), id)
+}
+
+// GetRunWithContext retrieves a run with caller-controlled cancellation.
+func (c *Client) GetRunWithContext(ctx context.Context, id string) (*models.RunResponse, error) {
 	if id == "" {
 		return nil, fmt.Errorf("run ID cannot be empty")
 	}
-	resp, err := c.doRequest("GET", RunDetailsURL(id), nil)
+	resp, err := c.doRequestWithContext(ctx, "GET", RunDetailsURL(id), nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -567,7 +581,7 @@ func (c *Client) doRequestWithRetry(ctx context.Context, method, path string, bo
 	err := c.retryClient.DoWithRetry(ctx, func() error {
 		return c.circuitBreaker.Call(func() error {
 			var err error
-			resp, err = c.doRequest(method, path, body)
+			resp, err = c.doRequestWithContext(ctx, method, path, body, nil)
 			if err != nil {
 				return err
 			}

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 
 	"github.com/repobird/repobird-cli/internal/api/dto"
 	"github.com/repobird/repobird-cli/internal/domain"
@@ -242,11 +243,7 @@ func (r *apiRunRepository) doRequest(ctx context.Context, method, path string, b
 	}
 
 	if r.debug {
-		fmt.Printf("Request: %s %s\n", method, req.URL.String())
-		if body != nil {
-			b, _ := json.MarshalIndent(body, "", "  ")
-			fmt.Printf("Body: %s\n", string(b))
-		}
+		fmt.Fprintf(os.Stderr, "Request: %s %s\n", method, req.URL.String())
 	}
 
 	resp, err := r.httpClient.Do(req)
@@ -259,7 +256,7 @@ func (r *apiRunRepository) doRequest(ctx context.Context, method, path string, b
 	}
 
 	if r.debug {
-		fmt.Printf("Response Status: %s\n", resp.Status)
+		fmt.Fprintf(os.Stderr, "Response Status: %s\n", resp.Status)
 	}
 
 	return resp, nil

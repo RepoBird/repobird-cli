@@ -30,6 +30,7 @@ import (
 
 var (
 	dryRun                 bool
+	quietRun               bool
 	follow                 bool
 	wait                   bool
 	waitTimeout            time.Duration
@@ -87,6 +88,7 @@ Can also create a single run directly using command-line flags.
 Examples:
   # Run from file
   repobird run task.json                    # Run from file
+  RUN_ID=$(repobird run task.json -q)       # Capture only the created run ID
   repobird run tasks.yaml --follow           # Run and follow status
   repobird run task.json --wait --json       # Wait and print one final JSON result
   repobird run task.md --dry-run            # Validate without running
@@ -124,6 +126,7 @@ func init() {
 	runCmd.Flags().BoolVar(&dryRun, "dry-run", false, "validate input without creating a run")
 	runCmd.Flags().BoolVar(&follow, "follow", false, "follow the run status after creation")
 	runCmd.Flags().BoolVar(&jsonOutput, "json", false, "output in JSON format")
+	runCmd.Flags().BoolVarP(&quietRun, "quiet", "q", false, "print only the created run ID")
 	runCmd.Flags().BoolVar(&wait, "wait", false, "wait for the run to reach a terminal state")
 	runCmd.Flags().DurationVar(&waitTimeout, "timeout", 90*time.Minute, "maximum time to wait for --wait (for example: 45m, 1h30m)")
 
@@ -149,8 +152,7 @@ func init() {
 	runCmd.Flags().StringVar(&contextFlag, "context", "", "additional context (use @file to read from file, - for stdin)")
 	runCmd.Flags().StringVar(&providerCredentialID, "provider-credential-id", "", "provider credential ID for BYOK or enterprise provider routing")
 	runCmd.Flags().StringVar(&providerMode, "provider-mode", "", "provider mode: bundled, byok-user, or enterprise-gateway")
-	runCmd.Flags().StringVar(&opencodeModel, "opencode-model", "", "exact server catalog model ID to request (optional)")
-	runCmd.Flags().StringVar(&opencodeProvider, "opencode-provider", "", "exact server catalog provider ID to request (optional)")
+	addRunModelFlags(runCmd)
 	runCmd.Flags().StringVar(&reasoningEffort, "reasoning-effort", "", "reasoning effort preference (optional)")
 	runCmd.Flags().StringVar(&gitlabTokenReferenceID, "gitlab-token-reference-id", "", "stored GitLab token reference ID for self-managed GitLab repositories")
 }
@@ -162,6 +164,13 @@ func runCommand(cmd *cobra.Command, args []string) error {
 func runCommandWithPreset(cmd *cobra.Command, args []string, presetName string) error {
 	// For execution errors (not arg/flag errors), suppress usage
 	cmd.SilenceUsage = true
+
+	if quietRun && jsonOutput {
+		return fmt.Errorf("--quiet and --json cannot be used together")
+	}
+	if quietRun && follow {
+		return fmt.Errorf("--quiet and --follow cannot be used together; use --wait to wait silently")
+	}
 
 	if cfg.APIKey == "" {
 		return errors.NoAPIKeyError()
@@ -249,6 +258,9 @@ func runCommandWithPreset(cmd *cobra.Command, args []string, presetName string) 
 		// Check if stdin has data
 		stat, _ := os.Stdin.Stat()
 		if (stat.Mode() & os.ModeCharDevice) != 0 {
+			if quietRun {
+				return fmt.Errorf("provide a run configuration file, stdin JSON, or --repo and --prompt")
+			}
 			// No stdin data and no file argument - show help
 			_ = cmd.Help()
 			return nil
@@ -293,6 +305,9 @@ func runCommandWithPreset(cmd *cobra.Command, args []string, presetName string) 
 	}
 
 	if isBulk {
+		if quietRun {
+			return fmt.Errorf("--quiet requires a single run configuration")
+		}
 		if !config.IsBulkRunsEnabled() {
 			return bulkRunsUnavailableError()
 		}
@@ -340,6 +355,9 @@ func applyRunModelOverrides(runConfig *models.RunConfig) {
 }
 
 func processSingleRun(runConfig *models.RunConfig, additionalContext string) error {
+	if err := config.ValidateModelSelection(runConfig.OpenCodeModel, runConfig.OpenCodeProvider); err != nil {
+		return err
+	}
 	if runConfig.Repository == "" {
 		container := getContainer()
 		gitService := container.GitService()
@@ -349,7 +367,7 @@ func processSingleRun(runConfig *models.RunConfig, additionalContext string) err
 				fmt.Fprintf(os.Stderr, "%s Could not auto-detect repository: %v\n", stderrStyle().Warning("Warning:"), err)
 			} else {
 				runConfig.Repository = repoName
-				if !jsonOutput {
+				if !jsonOutput && !quietRun {
 					fmt.Printf("%s %s\n", stdoutStyle().Info("Auto-detected repository:"), repoName)
 				} else {
 					fmt.Fprintf(os.Stderr, "%s %s\n", stderrStyle().Info("Auto-detected repository:"), repoName)
@@ -406,6 +424,9 @@ func processSingleRun(runConfig *models.RunConfig, additionalContext string) err
 	}
 
 	if dryRun {
+		if quietRun {
+			return nil
+		}
 		if jsonOutput {
 			return printRunDryRunJSON(os.Stdout, createReq)
 		}
@@ -425,7 +446,7 @@ func processSingleRun(runConfig *models.RunConfig, additionalContext string) err
 	runService := container.RunService()
 	ctx := context.Background()
 
-	if !jsonOutput {
+	if !jsonOutput && !quietRun {
 		printRunSelection(createReq)
 		fmt.Println(stdoutStyle().Info("Creating run..."))
 	}
@@ -434,7 +455,25 @@ func processSingleRun(runConfig *models.RunConfig, additionalContext string) err
 	}
 	run, err := runService.CreateRun(ctx, createReq)
 	if err != nil {
+		var review *errors.ReviewRequiredError
+		if jsonOutput && netstderrors.As(err, &review) {
+			if writeErr := printJSON(os.Stdout, map[string]any{
+				"schema": "repobird.run.create.v1", "operation": "run.create",
+				"success": false, "exitCode": ExitCodeGeneric, "retryable": false, "error": review,
+			}); writeErr != nil {
+				return fmt.Errorf("%w (writing JSON: %v)", err, writeErr)
+			}
+		}
 		return wrapExitError(exitCodeForError(err), err)
+	}
+
+	if quietRun {
+		if _, err := fmt.Fprintln(os.Stdout, run.ID); err != nil {
+			return err
+		}
+		if !wait {
+			return nil
+		}
 	}
 
 	if wait {
@@ -480,7 +519,7 @@ func printCreatedRunDetails(run *domain.Run) {
 }
 
 func waitForCreatedRun(ctx context.Context, runService domain.RunService, createdRun *domain.Run, req domain.CreateRunRequest) error {
-	if !jsonOutput {
+	if !jsonOutput && !quietRun {
 		printCreatedRunDetails(createdRun)
 		fmt.Printf("\n%s\n", stdoutStyle().Info("Waiting for run to finish..."))
 	}
@@ -507,7 +546,7 @@ func waitForCreatedRun(ctx context.Context, runService domain.RunService, create
 
 	if jsonOutput {
 		_ = printRunWaitJSON(os.Stdout, finalRun, req, exitCode, timedOut, message)
-	} else {
+	} else if !quietRun {
 		printRunWaitHuman(finalRun, timedOut, message)
 	}
 
@@ -644,11 +683,19 @@ func newRunPresetCommand(presetName string) *cobra.Command {
 	cmd.Flags().StringVar(&contextFlag, "context", "", "additional context (use @file to read from file, - for stdin)")
 	cmd.Flags().StringVar(&providerCredentialID, "provider-credential-id", "", "provider credential ID for BYOK or enterprise provider routing")
 	cmd.Flags().StringVar(&providerMode, "provider-mode", "", "provider mode: bundled, byok-user, or enterprise-gateway")
-	cmd.Flags().StringVar(&opencodeModel, "opencode-model", "", "exact server catalog model ID to request (optional)")
-	cmd.Flags().StringVar(&opencodeProvider, "opencode-provider", "", "exact server catalog provider ID to request (optional)")
+	addRunModelFlags(cmd)
 	cmd.Flags().StringVar(&reasoningEffort, "reasoning-effort", "", "reasoning effort preference (optional)")
 	cmd.Flags().StringVar(&gitlabTokenReferenceID, "gitlab-token-reference-id", "", "stored GitLab token reference ID for self-managed GitLab repositories")
 	return cmd
+}
+
+func addRunModelFlags(cmd *cobra.Command) {
+	cmd.Flags().StringVar(&opencodeModel, "model", "", "exact model ID from 'repobird models' (development-only)")
+	cmd.Flags().StringVar(&opencodeProvider, "provider", "", "optional provider ID for --model (development-only)")
+	cmd.Flags().StringVar(&opencodeModel, "opencode-model", "", "alias for --model (development-only)")
+	cmd.Flags().StringVar(&opencodeProvider, "opencode-provider", "", "alias for --provider (development-only)")
+	cmd.MarkFlagsMutuallyExclusive("model", "opencode-model")
+	cmd.MarkFlagsMutuallyExclusive("provider", "opencode-provider")
 }
 
 func selectedIdempotencyKey(runConfig *models.RunConfig) string {

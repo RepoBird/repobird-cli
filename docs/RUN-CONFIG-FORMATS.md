@@ -38,8 +38,8 @@ The `repobird run` command supports multiple configuration file formats to defin
 | `files` | array | - | List of specific files to include in the context |
 | `providerCredentialId` | string | - | Optional provider credential reference for BYOK or enterprise provider routing |
 | `providerMode` | string | - | Optional provider mode: `bundled`, `byok-user`, or `enterprise-gateway` |
-| `opencodeModel` | string | - | Optional exact canonical model ID from `repobird models`; forwarded unchanged and never inferred locally |
-| `opencodeProvider` | string | - | Optional exact provider ID paired with `opencodeModel`; forwarded unchanged and never inferred locally |
+| `model` / `opencodeModel` | string | - | Development-only exact model ID from `repobird models`; forwarded unchanged as `opencodeModel` |
+| `provider` / `opencodeProvider` | string | - | Development-only optional provider ID; forwarded unchanged as `opencodeProvider` |
 | `reasoningEffort` | string | - | Optional opaque reasoning-effort preference. The CLI forwards the supplied string unchanged; the RepoBird service validates it and selects the final model and reasoning policy. |
 | `gitlabCredential` | object | - | Stored GitLab credential reference. Use `mode: stored_token_reference` and `tokenReferenceId`; never put raw tokens in task files |
 | `branchOnly` | boolean | `false` | Legacy alias for `outputMode: branch` |
@@ -48,7 +48,27 @@ The `repobird run` command supports multiple configuration file formats to defin
 
 `reasoningEffort` is optional in JSON, YAML, and Markdown frontmatter, and the equivalent CLI flag is `--reasoning-effort`. When omitted, the CLI sends no reasoning-effort preference and leaves the default entirely to the RepoBird service. When supplied, the value is treated as an opaque string and forwarded unchanged. The service remains authoritative for validation, eligibility, defaults, model selection, and the final reasoning policy; the CLI does not maintain a closed list of allowed values.
 
-`opencodeModel` and `opencodeProvider` are also optional in JSON, YAML, and Markdown frontmatter. The equivalent CLI flags are `--opencode-model` and `--opencode-provider`. Use `repobird models --json` to discover public canonical IDs. The CLI forwards explicit values exactly as supplied, omits both fields when unspecified, and does not substitute or silently fall back when the server rejects a selection.
+Arbitrary OpenCode model selection is a development experiment. Set `REPOBIRD_ENV=dev` or `development` and point `REPOBIRD_API_URL` at a development server. Production mode rejects explicit model or provider preferences before submission, including dry-runs, task files, and stdin.
+
+`repobird models` (or `repobird models list`) fetches the public catalog from `GET /api/v1/models`; `--json` prints the response envelope for scripts. Discovery is available without authentication. The CLI maintains no separate model catalog.
+
+Use `--model` and optional `--provider` on `run`, `basic`, or `pro`. The existing `--opencode-model` and `--opencode-provider` flags remain aliases. JSON, YAML, Markdown frontmatter, and JSON stdin accept `model`/`provider` or `opencodeModel`/`opencodeProvider`. Different values for a config field and its alias are rejected; a flag and its alias cannot be combined. Explicit flags override the corresponding file or stdin preference.
+
+YAML model and provider preferences, including their legacy keys and Markdown frontmatter, must be strings. Numbers, booleans, sequences, mappings, and null values are configuration errors; quote identifiers that YAML would otherwise interpret as another type. For example, use `model: "42"` to send the literal identifier `42`. Omit preferences to let the server choose defaults.
+
+The CLI forwards identifiers unchanged under `opencodeModel` and `opencodeProvider`, and surfaces server rejections without a fallback. Omitted fields remain omitted, preserving server-owned Basic/Pro defaults. A dry-run validates the local configuration and shows the selected fields; it does not fetch the catalog or prove server admission.
+
+```bash
+REPOBIRD_ENV=development REPOBIRD_API_URL=http://localhost:3000 repobird models list --json
+REPOBIRD_ENV=development repobird run -r owner/repo -p "Add tests" --model provider/model-id --provider provider --dry-run --json
+```
+
+```yaml
+repository: owner/repo
+prompt: Add tests
+model: provider/model-id
+provider: provider
+```
 
 ## Format Examples
 
@@ -152,12 +172,38 @@ repobird run -r myorg/webapp -p "Add unit tests for auth module" --wait --json -
 - `--wait` - Wait for the created run to reach a terminal state
 - `--timeout` - Maximum time to wait with `--wait` (default `1h30m`; examples: `45m`, `2h`)
 - `--json` - Output machine-readable JSON. With `--wait`, stdout contains one final JSON object.
+- `--quiet`, `-q` - Print only the created run ID, followed by a newline
 - `--dry-run` - Validate without creating the run
 - `--json` - Emit machine-readable JSON without human progress text
 
 For `--reasoning-effort` and the `reasoningEffort` file field, omission means no preference is sent. The CLI does not choose a default or enforce a closed allowed-value list; server validation errors are returned through the normal run-creation error path.
 
 For single-run creation, the CLI records a local submission key before the API request. If the same repository, prompt, and run type are submitted again within 30 seconds, the CLI stops before sending another POST. Use `--force` only when you intend to create another run.
+
+### Admin review
+
+If the server returns HTTP 403 with `error.code` set to `PROMPT_REVIEW_REQUIRED`,
+the task needs admin review. `ACCOUNT_REVIEW_REQUIRED` means an account needs
+admin review before the run can start. Login and reads remain available.
+Stop submitting and wait for review. Neither `--force` nor
+`--acknowledge-prompt-risk` overrides either hold.
+
+The command exits with code 1. With `--json`, including `--wait --json`, stdout
+contains a single creation error. No run ID is available to poll. For example:
+
+```json
+{
+  "schema": "repobird.run.create.v1",
+  "operation": "run.create",
+  "success": false,
+  "exitCode": 1,
+  "retryable": false,
+  "error": {
+    "code": "PROMPT_REVIEW_REQUIRED",
+    "message": "This task requires admin review. Do not resubmit it until review is complete."
+  }
+}
+```
 
 Managed GitLab.com repositories may not require `gitlabCredential`. Self-managed
 GitLab repositories require a stored token reference. Do not place raw GitLab
@@ -368,6 +414,19 @@ This will:
 With `--json`, dry runs emit `schema: "repobird.run.dry_run.v1"` with `operation`, `valid`, and `request` fields.
 
 ### Machine-Readable Output
+
+Use `--quiet` (or `-q`) to capture the created run ID directly in a shell variable:
+
+```bash
+RUN_ID=$(repobird run task.json -q)
+repobird status "$RUN_ID"
+```
+
+Quiet output contains only the run's `id`, without labels or color. Errors and
+configuration warnings go to stderr. `--quiet --wait` prints the ID once after
+creation, then waits silently and preserves the wait exit code.
+`--quiet --dry-run` validates silently and prints no ID because no run is created.
+`--quiet` cannot be combined with `--json`, `--follow`, or bulk configuration files.
 
 Use `--json` when another program or agent needs to parse command output:
 

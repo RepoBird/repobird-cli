@@ -1,6 +1,14 @@
 project: RepoBird CLI
 versions:
     unreleased: {}
+    0.12.0:
+        date: 2026-12-28
+        added:
+            - CLI and MCP report task and account review holds without retrying.
+            - Use RepoBird API tools over stdio with MCP.
+            - Use quiet run output in shell scripts.
+        fixed:
+            - Reject malformed model selections in Markdown and YAML task files. Arbitrary OpenCode model selection is restricted to development.
     0.11.0:
         date: 2026-10-09
         added:

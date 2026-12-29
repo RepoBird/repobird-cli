@@ -31,6 +31,7 @@ func newModelsCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "models",
 		Short: "Discover server-authoritative models",
+		Long:  "List the public model catalog from the RepoBird API. Arbitrary selection with run --model and --provider is development-only (REPOBIRD_ENV=development).",
 		Args:  cobra.NoArgs,
 		RunE:  listModelsCommand,
 	}

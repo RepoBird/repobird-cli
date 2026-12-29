@@ -192,12 +192,13 @@ The `repobird run` command supports multiple formats for task definitions:
 
 **Minimal single run**: `{"prompt": "task description", "repository": "owner/repo"}`
 
-**Optional fields**: `target` (branch), `title`, `source` (base branch), `runType` (run|plan), `context`, `files`, `opencodeModel`, `opencodeProvider`, `reasoningEffort`
+**Optional fields**: `target` (branch), `title`, `source` (base branch), `runType` (run|plan), `context`, `files`, `model`/`opencodeModel`, `provider`/`opencodeProvider`, `reasoningEffort`
 
 Model discovery and admission are server-authoritative. `repobird models`
-fetches the public catalog, while explicit `--opencode-model` and
-`--opencode-provider` values are passed through unchanged. Basic and Pro runs
-omit client-owned model defaults.
+fetches the public catalog. Explicit `--model`/`--provider` values (including
+legacy `--opencode-*` flags and task-file aliases) require `REPOBIRD_ENV=dev` or
+`development` and are passed through unchanged as `opencodeModel`/`opencodeProvider`.
+Basic and Pro runs omit client-owned model defaults.
 
 **Bulk runs**: Top-level `repository` + `runs` array, each with its own `prompt`
 

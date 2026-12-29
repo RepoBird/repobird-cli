@@ -143,13 +143,17 @@ repobird examples generate run -f yaml -o task.yaml
 - `runType` - "run" (default); "plan" is development-only during the OpenCode migration
 - `context` - Additional instructions
 - `files` - Specific files to include
-- `opencodeModel` - Optional exact public model ID from `repobird models`; the server validates and admits it
-- `opencodeProvider` - Optional exact public provider ID paired with `opencodeModel`
+- `model` / `opencodeModel` - Development-only exact model ID from `repobird models`; the server validates and admits it
+- `provider` / `opencodeProvider` - Development-only optional provider ID
 
 The CLI does not keep a model catalog or select Basic/Pro defaults locally. Use
 `repobird models` or `repobird models --json` for public discovery. Omitted model
 and provider fields remain omitted from run requests so the server resolves the
-selection.
+selection. Arbitrary selection through `--model`, `--provider`, their legacy
+`--opencode-*` aliases, or task files requires `REPOBIRD_ENV=dev` or
+`development`. Use a development server for this experiment. Flags override the
+corresponding file preferences; conflicting config aliases are errors.
+See [Run Config Formats](RUN-CONFIG-FORMATS.md) for examples.
 
 ## Cache Configuration
 

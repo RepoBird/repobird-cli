@@ -102,6 +102,7 @@ func init() {
 	rootCmd.AddCommand(logsCmd)
 	rootCmd.AddCommand(repoCmd)
 	rootCmd.AddCommand(newModelsCommand())
+	rootCmd.AddCommand(newMCPCommand())
 	InitConfigSubcommands() // Initialize config subcommands
 	rootCmd.AddCommand(configCmd)
 	rootCmd.AddCommand(loginCmd)
